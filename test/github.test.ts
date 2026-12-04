@@ -20,7 +20,6 @@ describe("pull request creation and stack linking", () => {
     expect(ready).toMatchObject({
       number: 1,
       title: change.subject,
-      body: change.body,
       isDraft: false,
     });
     expect(draft.isDraft).toBe(true);
@@ -53,13 +52,25 @@ describe("pull request creation and stack linking", () => {
     ]);
     expect(runner.commands).toContainEqual(["gh", "pr", "close", "1"]);
   });
+
+  test("edits only the title of an existing pull request", () => {
+    const runner = new RecordingRunner();
+    const github = new GitHubCliPlatform("/repo", runner);
+
+    github.editPullRequestTitle(pullRequest, "Add one");
+    github.editPullRequestTitle(pullRequest, "Add one, renamed");
+
+    expect(runner.commands).toEqual([
+      ["gh", "pr", "edit", "1", "--title", "Add one, renamed"],
+    ]);
+  });
 });
 
 const change: StackChange = {
   id: "one",
   oid: "abc",
   subject: "Add one",
-  body: "",
+  body: "Explain one.",
   remoteBranch: "bstack/one",
 };
 
@@ -68,7 +79,6 @@ const pullRequest: PullRequest = {
   url: "https://example.test/pull/1",
   state: "OPEN",
   title: "Add one",
-  body: "",
   isDraft: false,
 };
 

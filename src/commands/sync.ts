@@ -413,12 +413,10 @@ export class SyncCommand {
   }
 
   private updatePullRequestMetadata(matchedChanges: readonly MatchedChange[]) {
-    this.reporter.progress(
-      "Synchronizing pull request titles and descriptions",
-    );
+    this.reporter.progress("Synchronizing pull request titles");
 
     for (const { change, pullRequest } of matchedChanges) {
-      this.github.editPullRequest(pullRequest, change);
+      this.github.editPullRequestTitle(pullRequest, change.subject);
       this.reporter.progress(`PR #${pullRequest.number}: ${change.subject}`);
     }
   }
@@ -891,13 +889,10 @@ function changeOutcome(
 ): "updated" | "unchanged" {
   const previousBase = previousBaseFor(change, context.previous);
 
-  const metadataChanged =
-    pullRequest.title !== change.subject || pullRequest.body !== change.body;
-
   const updated =
     context.pushedBranches.has(change.remoteBranch) ||
     previousBase !== currentBase ||
-    metadataChanged;
+    pullRequest.title !== change.subject;
 
   return updated ? "updated" : "unchanged";
 }

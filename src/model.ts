@@ -20,7 +20,6 @@ export type PullRequest = {
   url: string;
   state: "OPEN" | "CLOSED" | "MERGED";
   title: string;
-  body: string;
   isDraft: boolean;
 };
 
