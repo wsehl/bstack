@@ -136,7 +136,6 @@ function pullRequest(number: number, title: string): PullRequest {
     url: `https://example.test/pull/${number}`,
     state: "OPEN",
     title,
-    body: "",
     isDraft: false,
   };
 }

@@ -56,6 +56,8 @@ bstack pushes one remote branch per commit and opens one PR for each. The first 
 
 Your local commits are the source of truth. bstack remembers the PRs it opened, and each run makes GitHub match your branch again: it creates, updates, reorders, or closes PRs as needed and leaves the rest alone. Running it twice changes nothing.
 
+Each commit subject is the PR title and stays in sync with it. The commit body only seeds the description when bstack creates the PR. After that the description is yours: edit it on GitHub or with `gh pr edit --body-file`, and later syncs leave it alone.
+
 ## Usage
 
 ### Start a stack
@@ -169,7 +171,7 @@ bstack checkout https://github.com/owner/repo/pull/123
 
 ## Rules
 
-- **One commit, one PR.** bstack owns its branches and PRs. Don't push or edit them by hand.
+- **One commit, one PR.** bstack owns its branches and each PR's title, base, and stack. Don't push or edit those by hand. The PR description is yours to edit.
 - **Rebase, don't merge.** When `main` moves, run `git rebase main` instead of merging it in.
 - **Run `bstack` after every change.** It only touches what changed.
 

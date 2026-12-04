@@ -8,7 +8,6 @@ const pullRequestSchema = v.object({
   url: v.string(),
   state: v.picklist(["OPEN", "CLOSED", "MERGED"]),
   title: v.string(),
-  body: v.string(),
   isDraft: v.boolean(),
 });
 
@@ -17,7 +16,6 @@ const createdPullRequestSchema = v.object({
   html_url: v.string(),
   state: v.picklist(["open", "closed"]),
   title: v.string(),
-  body: v.nullable(v.string()),
   draft: v.boolean(),
 });
 
@@ -49,7 +47,7 @@ export interface GitHubPlatform {
   unstack(stackNumber: number): void;
   closePullRequest(pr: PullRequest): void;
   editPullRequestBase(pr: PullRequest, base: string): void;
-  editPullRequest(pr: PullRequest, change: StackChange): void;
+  editPullRequestTitle(pr: PullRequest, title: string): void;
   stackNumberForPullRequest(prNumber: number): number | undefined;
   pullRequestHead(reference: string): string;
   checkoutPullRequest(reference: string): void;
@@ -98,7 +96,7 @@ export class GitHubCliPlatform implements GitHubPlatform {
       "--limit",
       "20",
       "--json",
-      "number,url,state,title,body,isDraft",
+      "number,url,state,title,isDraft",
     ]).stdout;
 
     const candidates = v.parse(v.array(pullRequestSchema), JSON.parse(raw));
@@ -116,7 +114,7 @@ export class GitHubCliPlatform implements GitHubPlatform {
       "view",
       String(number),
       "--json",
-      "number,url,state,title,body,isDraft",
+      "number,url,state,title,isDraft",
     ]).stdout;
 
     return v.parse(pullRequestSchema, JSON.parse(raw));
@@ -151,7 +149,6 @@ export class GitHubCliPlatform implements GitHubPlatform {
       url: created.html_url,
       state: created.state === "open" ? "OPEN" : "CLOSED",
       title: created.title,
-      body: created.body ?? "",
       isDraft: created.draft,
     };
   }
@@ -202,20 +199,14 @@ export class GitHubCliPlatform implements GitHubPlatform {
     this.gh(["pr", "edit", String(pr.number), "--base", base]);
   }
 
-  editPullRequest(pr: PullRequest, change: StackChange) {
-    if (pr.title === change.subject && pr.body === change.body) {
+  // The description is seeded from the commit body on create and then belongs
+  // to whoever edits the pull request, so later syncs only touch the title.
+  editPullRequestTitle(pr: PullRequest, title: string) {
+    if (pr.title === title) {
       return;
     }
 
-    this.gh([
-      "pr",
-      "edit",
-      String(pr.number),
-      "--title",
-      change.subject,
-      "--body",
-      change.body,
-    ]);
+    this.gh(["pr", "edit", String(pr.number), "--title", title]);
   }
 
   stackNumberForPullRequest(prNumber: number) {

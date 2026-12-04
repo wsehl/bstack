@@ -391,6 +391,83 @@ describe("stack sync integration", () => {
     );
   });
 
+  test("seeds the description on create and then only syncs the title", ({
+    temporaryDirectory,
+  }) => {
+    const fixture = createRepository(temporaryDirectory);
+    git(
+      fixture.worktree,
+      "commit",
+      "--amend",
+      "-m",
+      "Second change\n\nSeeded from the commit body.",
+    );
+    const github = new FakeGitHub();
+
+    const repository = new GitCliRepository(
+      fixture.worktree,
+      new NodeProcessRunner(),
+    );
+
+    const options = {
+      base: "main",
+      remote: "origin",
+      draft: false,
+      dryRun: false,
+      closeOmitted: false,
+    } as const;
+
+    const first = sync(repository, github, {
+      ...options,
+      reporter: new RecordingReporter(),
+    });
+
+    const [firstPr, secondPr] = first.changes.map(
+      (change) => change.pullRequest!.number,
+    );
+
+    expect(github.descriptions.get(firstPr!)).toBe("");
+    expect(github.descriptions.get(secondPr!)).toBe(
+      "Seeded from the commit body.",
+    );
+
+    github.descriptions.set(secondPr!, "Written by hand on GitHub.");
+    git(
+      fixture.worktree,
+      "commit",
+      "--amend",
+      "-m",
+      `Second change, renamed\n\nA different commit body.\n\nbstack-id: ${first.changes[1]!.id}`,
+    );
+    const reporter = new RecordingReporter();
+
+    const planned = sync(repository, github, {
+      ...options,
+      dryRun: true,
+      reporter: new RecordingReporter(),
+    });
+
+    const second = sync(repository, github, { ...options, reporter });
+
+    expect(planned.outcomes.map((outcome) => outcome.outcome)).toEqual([
+      "unchanged",
+      "update",
+    ]);
+    expect(second.outcomes.map((outcome) => outcome.outcome)).toEqual([
+      "unchanged",
+      "updated",
+    ]);
+    expect(second.changes[1]!.body).toBe("A different commit body.");
+    expect(github.titleEditCalls).toEqual([
+      { pullRequest: secondPr, title: "Second change, renamed" },
+    ]);
+    expect(github.descriptions.get(secondPr!)).toBe(
+      "Written by hand on GitHub.",
+    );
+    expect(github.createCalls).toHaveLength(2);
+    expect(reporter.messages).toContain("Synchronizing pull request titles");
+  });
+
   test("publishes remote-only branches and keeps PR identity after amend", ({
     temporaryDirectory,
   }) => {
@@ -591,6 +668,9 @@ class FakeGitHub implements GitHubPlatform {
   }> = [];
   readonly unstackCalls: number[] = [];
   readonly baseEditCalls: Array<{ pullRequest: number; base: string }> = [];
+  readonly titleEditCalls: Array<{ pullRequest: number; title: string }> = [];
+  // Descriptions as GitHub holds them, written on create or by hand.
+  readonly descriptions = new Map<number, string>();
   private nextPr = 100;
 
   assertReady() {}
@@ -666,16 +746,20 @@ class FakeGitHub implements GitHubPlatform {
     this.baseEditCalls.push({ pullRequest: pr.number, base });
   }
 
-  editPullRequest(pr: PullRequest, change: StackChange) {
-    const current = this.prs.get(change.remoteBranch);
+  editPullRequestTitle(pr: PullRequest, title: string) {
+    const entry = [...this.prs.entries()].find(
+      ([, candidate]) => candidate.number === pr.number,
+    );
 
-    if (current) {
-      this.prs.set(change.remoteBranch, {
-        ...current,
-        title: change.subject,
-        body: change.body,
-      });
+    if (!entry) {
+      throw new Error(`Missing fake PR ${pr.number}`);
     }
+
+    if (entry[1].title !== title) {
+      this.titleEditCalls.push({ pullRequest: pr.number, title });
+    }
+
+    this.prs.set(entry[0], { ...entry[1], title });
   }
 
   stackNumberForPullRequest() {
@@ -706,9 +790,10 @@ class FakeGitHub implements GitHubPlatform {
       url: `https://example.test/pull/${this.nextPr}`,
       state: "OPEN" as const,
       title: change.subject,
-      body: change.body,
       isDraft: draft,
     };
+
+    this.descriptions.set(pr.number, change.body);
 
     this.prs.set(change.remoteBranch, pr);
 

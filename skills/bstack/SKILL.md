@@ -11,7 +11,7 @@ bstack makes GitHub match a linear series of local commits. Each commit between 
 
 Read `bstack --help` for installed options. The CLI requires Git, authenticated `gh`, and the `github/gh-stack` extension. If a prerequisite is missing, report it rather than switching stack tools.
 
-Inspect the current branch, working tree, and commits above the base. Use `--base <branch>` when the intended base differs from the repository default, and use the same base for later syncs. Commit subjects become PR titles; commit bodies become PR descriptions.
+Inspect the current branch, working tree, and commits above the base. Use `--base <branch>` when the intended base differs from the repository default, and use the same base for later syncs. Commit subjects become PR titles and stay in sync with them. A commit body only seeds the PR description when bstack creates the PR; later syncs never change the description.
 
 ## Create and sync
 
@@ -26,14 +26,14 @@ Publishing needs authorization from the task. A dry run fetches the base and rea
 
 Normal sync adds a `bstack-id` trailer to commits that lack one, which can change their hashes. Read the current log again after syncing before using commit hashes. Let bstack generate IDs for new changes.
 
-Use bstack to manage its remote branches, PR titles, descriptions, bases, and native GitHub stack. Do not push those branches or edit those PR fields by hand, and do not run `gh stack init`, `add`, `submit`, or `sync` for this workflow.
+Use bstack to manage its remote branches, PR titles, bases, and native GitHub stack. Do not push those branches or edit those PR fields by hand. The PR description is not managed after creation: write or update it with `gh pr edit <number> --body-file <file>`, and it survives later syncs. Do not run `gh stack init`, `add`, `submit`, or `sync` for this workflow.
 
 ## Edit a stack
 
 Edit local commits, then preview and sync again with the same base. Keep each surviving commit's existing `bstack-id`: it preserves the PR number even when content, message, hash, or position changes.
 
 - **Add:** make a new commit and sync. It becomes a new PR.
-- **Amend:** stage the change and use `git commit --amend --no-edit` to retain the message and ID. To change a title or body, edit the message while retaining the ID trailer. Replacing the message with `--amend -m` can discard the ID.
+- **Amend:** stage the change and use `git commit --amend --no-edit` to retain the message and ID. To change a PR title, edit the commit subject while retaining the ID trailer. Editing the commit body does not change an existing PR's description; edit that with `gh pr edit`. Replacing the message with `--amend -m` can discard the ID.
 - **Edit an older commit or reorder:** rebase the local series, retaining IDs. For non-interactive execution, use an explicit sequence editor rather than opening an interactive editor.
 - **Squash or fix up:** keep only the surviving commit's ID in the combined message. Remove IDs belonging to absorbed commits; a commit with multiple IDs is invalid. The surviving PR remains and omitted open PRs close.
 - **Drop:** remove the local commit and sync. On the named branch that owns the stack, omitted open PRs close. Merged PRs are historical state and are never closed.

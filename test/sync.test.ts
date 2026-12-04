@@ -4,12 +4,7 @@ import { describe, expect, test } from "vitest";
 import { SyncCommand } from "../src/commands/sync";
 import type { BranchUpdate, CommitRewrite, GitRepository } from "../src/git";
 import type { GitHubPlatform } from "../src/github";
-import type {
-  Commit,
-  PullRequest,
-  RepositoryState,
-  StackChange,
-} from "../src/model";
+import type { Commit, PullRequest, RepositoryState } from "../src/model";
 import type { Reporter } from "../src/reporter";
 import type { StateStore } from "../src/state";
 
@@ -99,6 +94,49 @@ describe("stack sync", () => {
     expect(repository.pushCalls).toEqual([]);
     expect(stateStore.writes).toEqual([]);
     expect(github.mutations).toEqual([]);
+  });
+
+  test("dry run ignores a commit body that differs from the description", () => {
+    const withBody = {
+      ...commit("one"),
+      message: "Change one\n\nA rewritten commit body.\n\nbstack-id: one\n",
+    };
+    const repository = new SyncRepository([withBody]);
+    repository.outdated = [];
+    const github = new SyncGitHub();
+
+    const stateStore = new RecordingStateStore({
+      schemaVersion: 1,
+      stacks: [
+        {
+          remote: "origin",
+          base: "main",
+          changes: [
+            {
+              id: "one",
+              remoteBranch: "bstack/test-user/one",
+              pullRequest: 1,
+              url: "https://example.test/pull/1",
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = command(repository, github, stateStore).run({
+      base: "main",
+      remote: "origin",
+      draft: false,
+      dryRun: true,
+      closeOmitted: false,
+    });
+
+    expect(result.changes[0]).toMatchObject({
+      body: "A rewritten commit body.",
+    });
+    expect(result.outcomes).toEqual([
+      expect.objectContaining({ outcome: "unchanged" }),
+    ]);
   });
 
   test("refuses to sync a change whose pull request is already merged", () => {
@@ -518,7 +556,6 @@ class SyncGitHub {
       url: `https://example.test/pull/${number}`,
       state: this.mergedBranches.has(branch) ? "MERGED" : "OPEN",
       title: `Change ${id}`,
-      body: "",
       isDraft: false,
     } satisfies PullRequest;
   }
@@ -529,7 +566,6 @@ class SyncGitHub {
       url: `https://example.test/pull/${number}`,
       state: "OPEN",
       title: "",
-      body: "",
       isDraft: false,
     } satisfies PullRequest;
   }
@@ -542,7 +578,6 @@ class SyncGitHub {
       url: "https://example.test/pull/4",
       state: "OPEN",
       title: "Change",
-      body: "",
       isDraft: false,
     } satisfies PullRequest;
   }
@@ -580,8 +615,8 @@ class SyncGitHub {
     this.mutations.push("edit-base");
   }
 
-  editPullRequest(_pr: PullRequest, _change: StackChange) {
-    this.mutations.push("edit");
+  editPullRequestTitle() {
+    this.mutations.push("edit-title");
   }
 
   stackNumberForPullRequest() {
