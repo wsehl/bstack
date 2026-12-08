@@ -27,6 +27,5 @@ export default defineConfig({
     "quality/no-known-value-widening": "off",
     "react-hooks/rules-of-hooks": "off",
     "typescript/no-non-null-assertion": "off",
-    "typescript/no-unsafe-type-assertion": "off",
   },
 });

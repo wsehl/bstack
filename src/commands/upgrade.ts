@@ -25,6 +25,14 @@ export type Installation =
   // while npm and yarn symlink it into their bin dir.
   | { kind: "script"; paths: ReadonlyArray<string> };
 
+// Probe order when detecting which package manager owns the install.
+const packageManagerNames: ReadonlyArray<PackageManager> = [
+  "npm",
+  "pnpm",
+  "bun",
+  "yarn",
+];
+
 export const installScriptUrl =
   "https://raw.githubusercontent.com/wsehl/bstack/main/install.sh";
 
@@ -149,8 +157,7 @@ export class UpgradeCommand {
   private detectPackageManager(
     scriptPaths: ReadonlyArray<string>,
   ): PackageManager {
-    // SAFETY: packageManagers is declared as a complete Record for PackageManager.
-    for (const name of Object.keys(packageManagers) as Array<PackageManager>) {
+    for (const name of packageManagerNames) {
       const result = this.runner.run(packageManagers[name].globalDir, {
         cwd: process.cwd(),
         allowFailure: true,
