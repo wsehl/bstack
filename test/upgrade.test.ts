@@ -30,16 +30,16 @@ class FakeReporter implements Reporter {
 // Answers every global dir probe the way a machine with all four package
 // managers would, and succeeds silently for anything else.
 function fakeRunner(responses: Record<string, ProcessResult> = {}): FakeRunner {
-  const globalDirs: Record<string, string> = {
-    "npm root -g": "/usr/local/lib/node_modules",
-    "pnpm root -g": "/home/user/.local/share/pnpm/global/v11",
-    "bun pm bin -g": "/home/user/.bun/bin",
-    "yarn global dir": "/home/user/.config/yarn/global",
-  };
+  const globalDirs = new Map([
+    ["npm root -g", "/usr/local/lib/node_modules"],
+    ["pnpm root -g", "/home/user/.local/share/pnpm/global/v11"],
+    ["bun pm bin -g", "/home/user/.bun/bin"],
+    ["yarn global dir", "/home/user/.config/yarn/global"],
+  ]);
 
   return new FakeRunner((command) => {
     const key = command.join(" ");
-    const globalDir = globalDirs[key];
+    const globalDir = globalDirs.get(key);
 
     return (
       responses[key] ??

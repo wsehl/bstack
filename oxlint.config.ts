@@ -27,7 +27,6 @@ export default defineConfig({
     "react-hooks/rules-of-hooks": "off",
 
     // Temporarily off while adopting the preset; enabled one rule per commit.
-    "quality/no-known-value-widening": "off",
     "typescript/no-non-null-assertion": "off",
   },
   overrides: [

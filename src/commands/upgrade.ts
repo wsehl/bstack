@@ -9,6 +9,13 @@ export type PackageManager = "npm" | "pnpm" | "bun" | "yarn";
 
 export type InstallMethod = PackageManager | "binary";
 
+type UpgradePlan = {
+  method: InstallMethod;
+  command: ReadonlyArray<string>;
+  label?: string;
+  env?: Record<string, string>;
+};
+
 export type UpgradeOptions = Record<string, never>;
 
 export type UpgradeResult = {
@@ -119,12 +126,7 @@ export class UpgradeCommand {
     };
   }
 
-  private plan(): {
-    method: InstallMethod;
-    command: ReadonlyArray<string>;
-    label?: string;
-    env?: Record<string, string>;
-  } {
+  private plan(): UpgradePlan {
     if (this.installation.kind === "binary") {
       // Rerun the installer so binary installs and upgrades share one download
       // path. It replaces the binary in place, wherever the user put it.
