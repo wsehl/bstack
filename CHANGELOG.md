@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/wsehl/bstack/compare/v1.9.0...v1.9.1) (2026-12-08)
+
+
+### Miscellaneous Chores
+
+* adopt @cloudflare/oxlint-config ([#49](https://github.com/wsehl/bstack/issues/49)) ([55ad1d6](https://github.com/wsehl/bstack/commit/55ad1d6dc375e5e9583e96f24432ec0f5e0d2300))
+
 ## [1.9.0](https://github.com/wsehl/bstack/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 
