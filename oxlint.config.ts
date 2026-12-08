@@ -27,8 +27,14 @@ export default defineConfig({
     "react-hooks/rules-of-hooks": "off",
 
     // Temporarily off while adopting the preset; enabled one rule per commit.
-    "no-console": "off",
     "quality/no-known-value-widening": "off",
     "typescript/no-non-null-assertion": "off",
   },
+  overrides: [
+    {
+      // The CLI entry point writes command output and errors to the terminal.
+      files: ["src/cli.ts"],
+      rules: { "no-console": "off" },
+    },
+  ],
 });
