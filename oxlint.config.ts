@@ -24,7 +24,6 @@ export default defineConfig({
     // Temporarily off while adopting the preset; enabled one rule per commit.
     "import/no-namespace": "off",
     "no-console": "off",
-    "quality/no-array-filter-map": "off",
     "quality/no-known-value-widening": "off",
     "react-hooks/rules-of-hooks": "off",
     "typescript/no-non-null-assertion": "off",

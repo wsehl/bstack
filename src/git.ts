@@ -184,9 +184,9 @@ export class GitCliRepository implements GitRepository {
       branches.map((branch) => branch.name),
     );
 
-    return branches
-      .filter((branch) => existing.get(branch.name) !== branch.oid)
-      .map((branch) => branch.name);
+    return branches.flatMap((branch) =>
+      existing.get(branch.name) === branch.oid ? [] : [branch.name],
+    );
   }
 
   pushBranches(remote: string, branches: ReadonlyArray<BranchUpdate>) {
