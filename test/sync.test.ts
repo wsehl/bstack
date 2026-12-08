@@ -468,15 +468,15 @@ function commit(id: string, withChangeId = true) {
 }
 
 class SyncRepository {
-  readonly rewriteCalls: CommitRewrite[][] = [];
+  readonly rewriteCalls: Array<Array<CommitRewrite>> = [];
   readonly pushCalls: Array<{
     remote: string;
-    branches: readonly BranchUpdate[];
+    branches: ReadonlyArray<BranchUpdate>;
   }> = [];
   failPushWith: Error | undefined;
-  outdated: string[] | undefined;
+  outdated: Array<string> | undefined;
 
-  constructor(private readonly commits: Commit[]) {}
+  constructor(private readonly commits: Array<Commit>) {}
 
   assertReady() {}
 
@@ -502,17 +502,17 @@ class SyncRepository {
     return this.commits;
   }
 
-  rewriteCommits(rewrites: readonly CommitRewrite[]) {
+  rewriteCommits(rewrites: ReadonlyArray<CommitRewrite>) {
     this.rewriteCalls.push([...rewrites]);
 
     return rewrites.map((rewrite) => rewrite.commit.oid);
   }
 
-  outdatedBranches(_remote: string, branches: readonly BranchUpdate[]) {
+  outdatedBranches(_remote: string, branches: ReadonlyArray<BranchUpdate>) {
     return this.outdated ?? branches.map((branch) => branch.name);
   }
 
-  pushBranches(remote: string, branches: readonly BranchUpdate[]) {
+  pushBranches(remote: string, branches: ReadonlyArray<BranchUpdate>) {
     if (this.failPushWith) {
       throw this.failPushWith;
     }
@@ -527,10 +527,10 @@ class SyncRepository {
 }
 
 class SyncGitHub {
-  readonly mutations: string[] = [];
-  readonly unstackCalls: number[] = [];
+  readonly mutations: Array<string> = [];
+  readonly unstackCalls: Array<number> = [];
   readonly linkCalls: Array<{
-    pullRequests: number[];
+    pullRequests: Array<number>;
     base: string;
     draft: boolean;
   }> = [];
@@ -583,7 +583,7 @@ class SyncGitHub {
   }
 
   linkStack(
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     base: string,
     _remote: string,
     draft: boolean,
@@ -626,7 +626,7 @@ class SyncGitHub {
 
 class RecordingStateStore implements StateStore {
   readCount = 0;
-  readonly writes: RepositoryState[] = [];
+  readonly writes: Array<RepositoryState> = [];
 
   constructor(private readonly state: RepositoryState) {}
 

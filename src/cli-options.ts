@@ -1,4 +1,5 @@
-import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { parseArgs } from "node:util";
+import type { ParseArgsOptionsConfig } from "node:util";
 
 import type { CheckoutOptions } from "./commands/checkout";
 import type { SyncOptions } from "./commands/sync";
@@ -106,7 +107,7 @@ ${(topic ? [usage[topic]] : Object.values(usage)).map((line) => `  ${line}`).joi
 }
 
 // oxlint-disable-next-line eslint/complexity -- keep command validation and option defaults together
-export function parseCli(argv: string[]): CliRequest {
+export function parseCli(argv: Array<string>): CliRequest {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,

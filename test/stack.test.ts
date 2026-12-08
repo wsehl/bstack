@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import type { PullRequest, StackChange, StoredStack } from "../src/model";
-import { Stack, type StackTransitionLookups } from "../src/stack";
+import { Stack } from "../src/stack";
+import type { StackTransitionLookups } from "../src/stack";
 
 describe("stack transition analysis", () => {
   test("rejects an empty stack", () => {
@@ -188,7 +189,7 @@ describe("stack transition analysis", () => {
   });
 });
 
-function changes(...ids: string[]): StackChange[] {
+function changes(...ids: Array<string>): Array<StackChange> {
   return ids.map((id) => ({
     id,
     oid: `oid-${id}`,
@@ -198,14 +199,14 @@ function changes(...ids: string[]): StackChange[] {
   }));
 }
 
-function stack(...ids: string[]): StoredStack {
+function stack(...ids: Array<string>): StoredStack {
   return {
     ...stackWithoutNumber(...ids),
     stackNumber: 7,
   };
 }
 
-function stackWithoutNumber(...ids: string[]): StoredStack {
+function stackWithoutNumber(...ids: Array<string>): StoredStack {
   return {
     remote: "origin",
     base: "main",

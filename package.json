@@ -32,11 +32,13 @@
     "valibot": "^1.4.2"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/node": "^26.4.1",
     "oxfmt": "^0.64.0",
-    "oxlint": "^1.81.0",
+    "oxlint": "^1.94.0",
     "tsdown": "^0.22.14",
+    "tsrs": "^7.1.0-beta.tsrs2",
     "typescript": "^7.0.2",
     "vitest": "^4.1.11"
   },

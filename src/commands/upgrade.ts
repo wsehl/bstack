@@ -1,18 +1,26 @@
 import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 
-import { formatCommand, type ProcessRunner } from "../process-runner";
+import { formatCommand } from "../process-runner";
+import type { ProcessRunner } from "../process-runner";
 import type { Reporter } from "../reporter";
 
 export type PackageManager = "npm" | "pnpm" | "bun" | "yarn";
 
 export type InstallMethod = PackageManager | "binary";
 
+type UpgradePlan = {
+  method: InstallMethod;
+  command: ReadonlyArray<string>;
+  label?: string;
+  env?: Record<string, string>;
+};
+
 export type UpgradeOptions = Record<string, never>;
 
 export type UpgradeResult = {
   method: InstallMethod;
-  command: readonly string[];
+  command: ReadonlyArray<string>;
   output: string;
 };
 
@@ -22,14 +30,22 @@ export type Installation =
   // The entry script as invoked and with symlinks resolved. Package managers
   // link it differently: pnpm runs it from its global dir through a shell shim
   // while npm and yarn symlink it into their bin dir.
-  | { kind: "script"; paths: readonly string[] };
+  | { kind: "script"; paths: ReadonlyArray<string> };
+
+// Probe order when detecting which package manager owns the install.
+const packageManagerNames: ReadonlyArray<PackageManager> = [
+  "npm",
+  "pnpm",
+  "bun",
+  "yarn",
+];
 
 export const installScriptUrl =
   "https://raw.githubusercontent.com/wsehl/bstack/main/install.sh";
 
 const packageManagers: Record<
   PackageManager,
-  { globalDir: readonly string[]; install: readonly string[] }
+  { globalDir: ReadonlyArray<string>; install: ReadonlyArray<string> }
 > = {
   npm: {
     globalDir: ["npm", "root", "-g"],
@@ -110,12 +126,7 @@ export class UpgradeCommand {
     };
   }
 
-  private plan(): {
-    method: InstallMethod;
-    command: readonly string[];
-    label?: string;
-    env?: Record<string, string>;
-  } {
+  private plan(): UpgradePlan {
     if (this.installation.kind === "binary") {
       // Rerun the installer so binary installs and upgrades share one download
       // path. It replaces the binary in place, wherever the user put it.
@@ -126,7 +137,7 @@ export class UpgradeCommand {
           "-c",
           // Fetch before piping so a failed download fails the upgrade instead
           // of feeding an empty script to sh.
-          'installer=$(curl -fsSL "$0") && printf "%s\\n" "$installer" | sh',
+          String.raw`installer=$(curl -fsSL "$0") && printf "%s\n" "$installer" | sh`,
           installScriptUrl,
         ],
         label: `curl -fsSL ${installScriptUrl} | sh`,
@@ -145,9 +156,10 @@ export class UpgradeCommand {
   // The owner is the package manager whose global dir holds the running
   // script. Asking whether a manager lists bstack is not enough: with several
   // global installs, upgrading one that is not first on PATH changes nothing.
-  private detectPackageManager(scriptPaths: readonly string[]): PackageManager {
-    // SAFETY: packageManagers is declared as a complete Record for PackageManager.
-    for (const name of Object.keys(packageManagers) as PackageManager[]) {
+  private detectPackageManager(
+    scriptPaths: ReadonlyArray<string>,
+  ): PackageManager {
+    for (const name of packageManagerNames) {
       const result = this.runner.run(packageManagers[name].globalDir, {
         cwd: process.cwd(),
         allowFailure: true,

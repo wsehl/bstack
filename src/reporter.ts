@@ -9,7 +9,7 @@ export class ConsoleReporter implements Reporter {
     process.stderr.write(`[bstack] ${message}\n`);
   }
 
-  command(command: readonly string[]) {
+  command(command: ReadonlyArray<string>) {
     this.progress(`$ ${formatCommand(command)}`);
   }
 }

@@ -18,7 +18,7 @@ type ExistingStackTransition =
   | { kind: "retarget" }
   | { kind: "skip" }
   | { kind: "partial"; previousOffset: number }
-  | { kind: "append"; stackNumber: number; branches: string[] };
+  | { kind: "append"; stackNumber: number; branches: Array<string> };
 
 type StackTransitionDecision = { kind: "full" } | ExistingStackTransition;
 
@@ -40,19 +40,19 @@ export type StackTransitionOptions = {
 type TransitionContext = {
   previous: StoredStack;
   options: StackTransitionOptions;
-  previousIds: string[];
-  currentIds: string[];
+  previousIds: Array<string>;
+  currentIds: Array<string>;
   previousIdSet: ReadonlySet<string>;
   removed: StoredStack["changes"];
-  added: readonly StackChange[];
+  added: ReadonlyArray<StackChange>;
   baseChanged: boolean;
 };
 
 export class Stack {
   private constructor(
-    readonly changes: readonly StackChange[],
+    readonly changes: ReadonlyArray<StackChange>,
     readonly rewritten = false,
-    readonly commitRewrites: readonly CommitRewrite[] = [],
+    readonly commitRewrites: ReadonlyArray<CommitRewrite> = [],
   ) {
     if (changes.length === 0) {
       throw new Error("A stack must contain at least one change");
@@ -77,26 +77,28 @@ export class Stack {
     }
   }
 
-  static fromChanges(changes: readonly StackChange[]) {
+  static fromChanges(changes: ReadonlyArray<StackChange>) {
     return new Stack(changes);
   }
 
-  static fromCommits(commits: readonly Commit[], userLogin: string) {
-    const ids = commits.map((commit) => commit.changeId ?? generateChangeId());
+  static fromCommits(commits: ReadonlyArray<Commit>, userLogin: string) {
+    const identified = commits.map((commit) => ({
+      commit,
+      id: commit.changeId ?? generateChangeId(),
+    }));
 
     const rewritten = commits.some((commit) => commit.changeId === undefined);
 
     const rewrites = rewritten
-      ? commits.map((commit, index) => ({
+      ? identified.map(({ commit, id }) => ({
           commit,
           message: commit.changeId
             ? commit.message
-            : addChangeId(commit.message, ids[index]!),
+            : addChangeId(commit.message, id),
         }))
       : [];
 
-    const changes = commits.map((commit, index) => {
-      const id = ids[index]!;
+    const changes = identified.map(({ commit, id }) => {
       const { subject, body } = splitCommitMessage(commit.message);
 
       return {
@@ -111,7 +113,7 @@ export class Stack {
     return new Stack(changes, rewritten, rewrites);
   }
 
-  withRewrittenOids(rewrittenOids: readonly string[]) {
+  withRewrittenOids(rewrittenOids: ReadonlyArray<string>) {
     if (rewrittenOids.length !== this.changes.length) {
       throw new Error(
         `Git rewrote ${rewrittenOids.length} commits for a stack with ${this.changes.length} changes`,
@@ -120,7 +122,7 @@ export class Stack {
 
     const changes = this.changes.map((change, index) => ({
       ...change,
-      oid: rewrittenOids[index]!,
+      oid: rewrittenOids[index] ?? change.oid,
     }));
 
     return new Stack(changes, true);
@@ -258,9 +260,13 @@ export class Stack {
   private partialTransition(
     context: TransitionContext,
   ): ExistingStackTransition | undefined {
-    const firstCurrentIndex = context.previousIds.indexOf(
-      context.currentIds[0]!,
-    );
+    const [firstCurrentId] = context.currentIds;
+
+    if (firstCurrentId === undefined) {
+      return undefined;
+    }
+
+    const firstCurrentIndex = context.previousIds.indexOf(firstCurrentId);
 
     if (!canPreserveHigherChanges(context, firstCurrentIndex)) {
       return undefined;
@@ -349,13 +355,7 @@ export class Stack {
   }
 
   private stackNumber(context: TransitionContext): number | undefined {
-    if (context.previous.stackNumber !== undefined) {
-      return context.previous.stackNumber;
-    }
-
-    return context.options.lookups.stackNumberForPullRequest(
-      context.previous.changes[0]!.pullRequest,
-    );
+    return previousStackNumber(context.previous, context.options.lookups);
   }
 
   private transitionForChangedBase(
@@ -366,11 +366,7 @@ export class Stack {
       return { kind: "retarget" };
     }
 
-    const stackNumber =
-      previous.stackNumber ??
-      options.lookups.stackNumberForPullRequest(
-        previous.changes[0]!.pullRequest,
-      );
+    const stackNumber = previousStackNumber(previous, options.lookups);
 
     return stackNumber === undefined
       ? { kind: "full" }
@@ -378,9 +374,24 @@ export class Stack {
   }
 }
 
+function previousStackNumber(
+  previous: StoredStack,
+  lookups: StackTransitionLookups,
+): number | undefined {
+  if (previous.stackNumber !== undefined) {
+    return previous.stackNumber;
+  }
+
+  const [firstChange] = previous.changes;
+
+  return firstChange === undefined
+    ? undefined
+    : lookups.stackNumberForPullRequest(firstChange.pullRequest);
+}
+
 function isPrefix(
-  prefix: readonly string[],
-  values: readonly string[],
+  prefix: ReadonlyArray<string>,
+  values: ReadonlyArray<string>,
 ): boolean {
   return prefix.every((id, index) => values[index] === id);
 }

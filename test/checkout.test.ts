@@ -93,7 +93,7 @@ const silentReporter: Reporter = {
 
 class FakeCheckoutRepository {
   readonly fetchedBranches: Array<{ remote: string; branch: string }> = [];
-  readonly checkedOutRefs: string[] = [];
+  readonly checkedOutRefs: Array<string> = [];
   mergeBases = ["base"];
   clean = true;
 
@@ -133,7 +133,7 @@ class FakeCheckoutRepository {
 }
 
 class FakeCheckoutGitHub {
-  readonly delegatedReferences: string[] = [];
+  readonly delegatedReferences: Array<string> = [];
 
   constructor(private readonly headRef: string) {}
 

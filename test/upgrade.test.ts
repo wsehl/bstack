@@ -5,13 +5,14 @@ import type { ProcessOptions, ProcessResult } from "../src/process-runner";
 import type { Reporter } from "../src/reporter";
 
 class FakeRunner {
-  calls: Array<{ command: readonly string[]; options: ProcessOptions }> = [];
+  calls: Array<{ command: ReadonlyArray<string>; options: ProcessOptions }> =
+    [];
 
   constructor(
-    private readonly respond: (command: readonly string[]) => ProcessResult,
+    private readonly respond: (command: ReadonlyArray<string>) => ProcessResult,
   ) {}
 
-  run(command: readonly string[], options: ProcessOptions): ProcessResult {
+  run(command: ReadonlyArray<string>, options: ProcessOptions): ProcessResult {
     this.calls.push({ command, options });
 
     return this.respond(command);
@@ -19,7 +20,7 @@ class FakeRunner {
 }
 
 class FakeReporter implements Reporter {
-  messages: string[] = [];
+  messages: Array<string> = [];
 
   progress(message: string) {
     this.messages.push(message);
@@ -29,16 +30,16 @@ class FakeReporter implements Reporter {
 // Answers every global dir probe the way a machine with all four package
 // managers would, and succeeds silently for anything else.
 function fakeRunner(responses: Record<string, ProcessResult> = {}): FakeRunner {
-  const globalDirs: Record<string, string> = {
-    "npm root -g": "/usr/local/lib/node_modules",
-    "pnpm root -g": "/home/user/.local/share/pnpm/global/v11",
-    "bun pm bin -g": "/home/user/.bun/bin",
-    "yarn global dir": "/home/user/.config/yarn/global",
-  };
+  const globalDirs = new Map([
+    ["npm root -g", "/usr/local/lib/node_modules"],
+    ["pnpm root -g", "/home/user/.local/share/pnpm/global/v11"],
+    ["bun pm bin -g", "/home/user/.bun/bin"],
+    ["yarn global dir", "/home/user/.config/yarn/global"],
+  ]);
 
   return new FakeRunner((command) => {
     const key = command.join(" ");
-    const globalDir = globalDirs[key];
+    const globalDir = globalDirs.get(key);
 
     return (
       responses[key] ??
@@ -49,7 +50,7 @@ function fakeRunner(responses: Record<string, ProcessResult> = {}): FakeRunner {
   });
 }
 
-function script(...paths: string[]) {
+function script(...paths: Array<string>) {
   return {
     kind: "script",
     paths,

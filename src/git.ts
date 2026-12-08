@@ -16,7 +16,7 @@ export type BranchUpdate = {
 
 export type PushResult = {
   checked: number;
-  updated: string[];
+  updated: Array<string>;
 };
 
 export interface GitRepository {
@@ -28,10 +28,16 @@ export interface GitRepository {
   fetchRemoteBranch(remote: string, branch: string): string;
   checkout(ref: string): void;
   mergeBase(left: string, right: string): string;
-  commitsSince(baseOid: string): Commit[];
-  rewriteCommits(rewrites: readonly CommitRewrite[]): string[];
-  outdatedBranches(remote: string, branches: readonly BranchUpdate[]): string[];
-  pushBranches(remote: string, branches: readonly BranchUpdate[]): PushResult;
+  commitsSince(baseOid: string): Array<Commit>;
+  rewriteCommits(rewrites: ReadonlyArray<CommitRewrite>): Array<string>;
+  outdatedBranches(
+    remote: string,
+    branches: ReadonlyArray<BranchUpdate>,
+  ): Array<string>;
+  pushBranches(
+    remote: string,
+    branches: ReadonlyArray<BranchUpdate>,
+  ): PushResult;
   statePath(): string;
 }
 
@@ -42,7 +48,7 @@ export class GitCliRepository implements GitRepository {
   ) {}
 
   private git(
-    args: readonly string[],
+    args: ReadonlyArray<string>,
     options: { stdin?: string; allowFailure?: boolean } = {},
   ) {
     return this.runner.run(["git", ...args], { cwd: this.cwd, ...options });
@@ -82,9 +88,10 @@ export class GitCliRepository implements GitRepository {
     }
 
     const remotes = this.remotes();
+    const [onlyRemote] = remotes;
 
-    if (remotes.length === 1) {
-      return remotes[0]!;
+    if (remotes.length === 1 && onlyRemote !== undefined) {
+      return onlyRemote;
     }
 
     if (remotes.includes("origin")) {
@@ -145,13 +152,16 @@ export class GitCliRepository implements GitRepository {
     );
   }
 
-  rewriteCommits(rewrites: readonly CommitRewrite[]) {
-    if (rewrites.length === 0) {
+  rewriteCommits(rewrites: ReadonlyArray<CommitRewrite>) {
+    const first = rewrites[0];
+    const last = rewrites.at(-1);
+
+    if (first === undefined || last === undefined) {
       return [];
     }
 
-    let parent = rewrites[0]!.commit.parent;
-    const rewrittenOids: string[] = [];
+    let parent = first.commit.parent;
+    const rewrittenOids: Array<string> = [];
 
     for (const rewrite of rewrites) {
       const raw = rewriteCommit(rewrite.commit, parent, rewrite.message);
@@ -164,26 +174,24 @@ export class GitCliRepository implements GitRepository {
       parent = oid;
     }
 
-    const oldHead = rewrites.at(-1)!.commit.oid;
-    const newHead = rewrittenOids.at(-1)!;
-
-    this.git(["update-ref", "HEAD", newHead, oldHead]);
+    // After the loop, parent is the last rewritten commit.
+    this.git(["update-ref", "HEAD", parent, last.commit.oid]);
 
     return rewrittenOids;
   }
 
-  outdatedBranches(remote: string, branches: readonly BranchUpdate[]) {
+  outdatedBranches(remote: string, branches: ReadonlyArray<BranchUpdate>) {
     const existing = this.remoteBranchOids(
       remote,
       branches.map((branch) => branch.name),
     );
 
-    return branches
-      .filter((branch) => existing.get(branch.name) !== branch.oid)
-      .map((branch) => branch.name);
+    return branches.flatMap((branch) =>
+      existing.get(branch.name) === branch.oid ? [] : [branch.name],
+    );
   }
 
-  pushBranches(remote: string, branches: readonly BranchUpdate[]) {
+  pushBranches(remote: string, branches: ReadonlyArray<BranchUpdate>) {
     const existing = this.remoteBranchOids(
       remote,
       branches.map((branch) => branch.name),
@@ -200,8 +208,8 @@ export class GitCliRepository implements GitRepository {
       };
     }
 
-    const leases: string[] = [];
-    const refspecs: string[] = [];
+    const leases: Array<string> = [];
+    const refspecs: Array<string> = [];
 
     for (const branch of updates) {
       const expected = existing.get(branch.name) ?? "";
@@ -242,9 +250,9 @@ export class GitCliRepository implements GitRepository {
       : undefined;
   }
 
-  private remoteBranchOids(remote: string, branches: readonly string[]) {
+  private remoteBranchOids(remote: string, branches: ReadonlyArray<string>) {
     if (branches.length === 0) {
-      return new Map();
+      return new Map<string, string>();
     }
 
     const result = this.git([
@@ -259,9 +267,9 @@ export class GitCliRepository implements GitRepository {
         .split("\n")
         .filter(Boolean)
         .map((line) => {
-          const [oid, ref] = line.split(/\s+/, 2);
+          const [oid = "", ref = ""] = line.split(/\s+/, 2);
 
-          return [ref!.replace("refs/heads/", ""), oid!] as const;
+          return [ref.replace("refs/heads/", ""), oid] as const;
         }),
     );
   }

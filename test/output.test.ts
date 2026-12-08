@@ -1,10 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  formatSyncResult,
-  type SyncOutcome,
-  type SyncResult,
-} from "../src/commands/sync";
+import { formatSyncResult } from "../src/commands/sync";
+import type { SyncOutcome, SyncResult } from "../src/commands/sync";
 import type { PullRequest, StackChange } from "../src/model";
 
 describe("sync output", () => {
@@ -34,7 +31,7 @@ describe("sync output", () => {
 
     const changes = [created, updated, unchanged];
 
-    const outcomes: SyncOutcome[] = [
+    const outcomes: Array<SyncOutcome> = [
       currentOutcome("created", created, 11),
       currentOutcome("updated", updated, 12),
       currentOutcome("unchanged", unchanged, 13),
@@ -97,7 +94,10 @@ describe("sync output", () => {
   });
 });
 
-function result(changes: StackChange[], outcomes: SyncOutcome[]): SyncResult {
+function result(
+  changes: Array<StackChange>,
+  outcomes: Array<SyncOutcome>,
+): SyncResult {
   return {
     dryRun: false,
     base: "main",

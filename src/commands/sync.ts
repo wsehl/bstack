@@ -9,7 +9,8 @@ import type {
   StoredStack,
 } from "../model";
 import type { Reporter } from "../reporter";
-import { Stack, type StackTransition } from "../stack";
+import { Stack } from "../stack";
+import type { StackTransition } from "../stack";
 import type { StateStore } from "../state";
 
 export type SyncOptions = {
@@ -26,10 +27,10 @@ export type SyncResult = {
   rewritten: boolean;
   changes: Array<StackChange & { pullRequest?: PullRequest }>;
 } & (
-  | { dryRun: false; outcomes: SyncOutcome[] }
+  | { dryRun: false; outcomes: Array<SyncOutcome> }
   | {
       dryRun: true;
-      outcomes: PlannedOutcome[];
+      outcomes: Array<PlannedOutcome>;
       stackAction: string | undefined;
     }
 );
@@ -70,8 +71,8 @@ type SyncPlan = {
   state: RepositoryState;
   previousEntry: StoredStackEntry | undefined;
   transition: StackTransition;
-  existing: ExistingPullRequest[];
-  omitted: PullRequest[];
+  existing: Array<ExistingPullRequest>;
+  omitted: Array<PullRequest>;
 };
 
 type MatchedChange = {
@@ -330,7 +331,7 @@ export class SyncCommand {
 
   private pushBranches(
     remote: string,
-    changes: readonly StackChange[],
+    changes: ReadonlyArray<StackChange>,
     transition: StackTransition,
   ): ReadonlySet<string> {
     try {
@@ -352,11 +353,11 @@ export class SyncCommand {
   }
 
   private createMissingPullRequests(
-    existing: readonly ExistingPullRequest[],
+    existing: ReadonlyArray<ExistingPullRequest>,
     base: string,
     draft: boolean,
-  ): MatchedChange[] {
-    const matchedChanges: MatchedChange[] = [];
+  ): Array<MatchedChange> {
+    const matchedChanges: Array<MatchedChange> = [];
 
     for (const { change, current } of existing) {
       const pullRequestBase =
@@ -381,7 +382,7 @@ export class SyncCommand {
   }
 
   private closeOmittedPullRequests(
-    omittedPullRequests: readonly PullRequest[],
+    omittedPullRequests: ReadonlyArray<PullRequest>,
   ) {
     if (omittedPullRequests.length === 0) {
       return;
@@ -398,8 +399,8 @@ export class SyncCommand {
 
   private omittedPullRequests(
     transition: StackTransition,
-    changes: readonly StackChange[],
-  ): PullRequest[] {
+    changes: ReadonlyArray<StackChange>,
+  ): Array<PullRequest> {
     if (transition.kind === "partial") {
       return [];
     }
@@ -412,7 +413,9 @@ export class SyncCommand {
       .filter((pullRequest) => pullRequest.state === "OPEN");
   }
 
-  private updatePullRequestMetadata(matchedChanges: readonly MatchedChange[]) {
+  private updatePullRequestMetadata(
+    matchedChanges: ReadonlyArray<MatchedChange>,
+  ) {
     this.reporter.progress("Synchronizing pull request titles");
 
     for (const { change, pullRequest } of matchedChanges) {
@@ -423,7 +426,7 @@ export class SyncCommand {
 
   private saveStack(
     { currentBranch, state, previousEntry, transition }: SyncPlan,
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
     base: string,
     remote: string,
   ) {
@@ -464,7 +467,7 @@ export class SyncCommand {
 
   private updatedStackNumber(
     transition: StackTransition,
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
   ): number | undefined {
     const firstPullRequest = firstMatchedChange(matchedChanges).pullRequest;
 
@@ -512,7 +515,7 @@ export class SyncCommand {
 
   private applyTransition(
     transition: StackTransition,
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
     base: string,
     remote: string,
     draft: boolean,
@@ -584,7 +587,7 @@ export class SyncCommand {
   }
 
   private linkFullStack(
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
     base: string,
     remote: string,
     draft: boolean,
@@ -603,7 +606,7 @@ export class SyncCommand {
 
   private rebuildStack(
     transition: Extract<StackTransition, { kind: "rebuild" }>,
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
     base: string,
     remote: string,
     draft: boolean,
@@ -630,7 +633,7 @@ export class SyncCommand {
 
   private appendToStack(
     transition: Extract<StackTransition, { kind: "append" }>,
-    matchedChanges: readonly MatchedChange[],
+    matchedChanges: ReadonlyArray<MatchedChange>,
     remote: string,
     draft: boolean,
   ) {
@@ -699,18 +702,20 @@ export class SyncCommand {
 // the branch is rebased. Syncing it would re-push the merged branch and keep
 // the merged changes in every PR above it.
 function assertNoMergedChanges(
-  existing: readonly ExistingPullRequest[],
+  existing: ReadonlyArray<ExistingPullRequest>,
   remoteBase: string,
 ) {
-  const merged = existing.filter(({ current }) => current?.state === "MERGED");
+  const merged = existing.flatMap(({ change, current }) =>
+    current?.state === "MERGED"
+      ? [`#${current.number} (${change.subject})`]
+      : [],
+  );
 
   if (merged.length === 0) {
     return;
   }
 
-  const pullRequests = merged
-    .map(({ change, current }) => `#${current!.number} (${change.subject})`)
-    .join(", ");
+  const pullRequests = merged.join(", ");
 
   throw new Error(
     `${merged.length === 1 ? "Pull request" : "Pull requests"} ${pullRequests} ${merged.length === 1 ? "is" : "are"} already merged but still in the local stack. Rebase onto ${remoteBase} and run bstack again`,
@@ -721,7 +726,7 @@ function assertNoMergedChanges(
 // the middle of a stack shares its lower commits. Either way the commits match
 // a stack synced from another branch, whose remaining PRs would look dropped.
 function assertSameBranchBeforeClosing(
-  omitted: readonly PullRequest[],
+  omitted: ReadonlyArray<PullRequest>,
   previousBranch: string | undefined,
   currentBranch: string | undefined,
 ) {
@@ -743,7 +748,7 @@ function assertSameBranchBeforeClosing(
   );
 }
 
-function branchUpdates(changes: readonly StackChange[]) {
+function branchUpdates(changes: ReadonlyArray<StackChange>) {
   return changes.map((change) => ({
     name: change.remoteBranch,
     oid: change.oid,
@@ -802,7 +807,7 @@ function isReorder(transition: StackTransition): transition is Extract<
 
 function pullRequestNumberForBranch(
   branch: string,
-  matchedChanges: readonly MatchedChange[],
+  matchedChanges: ReadonlyArray<MatchedChange>,
 ): number {
   const match = matchedChanges.find(
     ({ change }) => change.remoteBranch === branch,
@@ -816,9 +821,9 @@ function pullRequestNumberForBranch(
 }
 
 function changesForState(
-  synchronized: StoredChange[],
+  synchronized: Array<StoredChange>,
   transition: StackTransition,
-): StoredChange[] {
+): Array<StoredChange> {
   if (transition.kind !== "partial") {
     return synchronized;
   }
@@ -831,8 +836,8 @@ function changesForState(
 }
 
 function synchronizeChanges(
-  matchedChanges: readonly MatchedChange[],
-): SynchronizedChange[] {
+  matchedChanges: ReadonlyArray<MatchedChange>,
+): Array<SynchronizedChange> {
   return matchedChanges.map(({ change, pullRequest }) => ({
     ...change,
     pullRequest,
@@ -840,7 +845,7 @@ function synchronizeChanges(
 }
 
 function firstMatchedChange(
-  matchedChanges: readonly MatchedChange[],
+  matchedChanges: ReadonlyArray<MatchedChange>,
 ): MatchedChange {
   const first = matchedChanges[0];
 
@@ -852,10 +857,10 @@ function firstMatchedChange(
 }
 
 function buildOutcomes(
-  matchedChanges: readonly MatchedChange[],
-  omittedPullRequests: readonly PullRequest[],
+  matchedChanges: ReadonlyArray<MatchedChange>,
+  omittedPullRequests: ReadonlyArray<PullRequest>,
   context: OutcomeContext,
-): SyncOutcome[] {
+): Array<SyncOutcome> {
   const synchronizedOutcomes = matchedChanges.map(
     ({ change, pullRequest, created }, index): SyncOutcome => ({
       outcome: created
@@ -917,7 +922,7 @@ function previousBaseFor(
     return previous.base;
   }
 
-  return previous.changes[previousIndex - 1]!.remoteBranch;
+  return previous.changes[previousIndex - 1]?.remoteBranch;
 }
 
 function reportPushResult(reporter: Reporter, result: PushResult) {
