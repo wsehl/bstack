@@ -10,6 +10,8 @@ export default defineConfig({
     complexity: ["error", { max: 10, variant: "classic" }],
     curly: "error",
     "import/first": "error",
+    // Valibot is designed to be used as `import * as v`.
+    "import/no-namespace": ["error", { ignore: ["valibot"] }],
     "max-statements": ["error", { max: 50 }],
     "no-unused-vars": [
       "error",
@@ -22,7 +24,6 @@ export default defineConfig({
     ],
 
     // Temporarily off while adopting the preset; enabled one rule per commit.
-    "import/no-namespace": "off",
     "no-console": "off",
     "quality/no-known-value-widening": "off",
     "react-hooks/rules-of-hooks": "off",
