@@ -91,7 +91,7 @@ describe("stack checkout integration", () => {
 });
 
 class RecordingReporter implements Reporter {
-  readonly messages: string[] = [];
+  readonly messages: Array<string> = [];
 
   progress(message: string) {
     this.messages.push(message);
@@ -155,7 +155,7 @@ function createRepository(root: string) {
   };
 }
 
-function git(cwd: string, ...args: string[]) {
+function git(cwd: string, ...args: Array<string>) {
   const result = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
@@ -171,7 +171,7 @@ function git(cwd: string, ...args: string[]) {
   };
 }
 
-function gitAllowFailure(cwd: string, ...args: string[]) {
+function gitAllowFailure(cwd: string, ...args: Array<string>) {
   const result = spawnSync("git", args, {
     cwd,
     encoding: "utf8",

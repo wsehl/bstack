@@ -15,7 +15,7 @@ export type ProcessResult = {
 
 export class ProcessError extends Error {
   constructor(
-    readonly command: readonly string[],
+    readonly command: ReadonlyArray<string>,
     readonly result: ProcessResult,
   ) {
     const detail = result.stderr.trim() || result.stdout.trim();
@@ -26,15 +26,15 @@ export class ProcessError extends Error {
 }
 
 export interface ProcessRunner {
-  run(command: readonly string[], options: ProcessOptions): ProcessResult;
+  run(command: ReadonlyArray<string>, options: ProcessOptions): ProcessResult;
 }
 
-export type ProcessLogger = (command: readonly string[]) => void;
+export type ProcessLogger = (command: ReadonlyArray<string>) => void;
 
 export class NodeProcessRunner implements ProcessRunner {
   constructor(private readonly logger?: ProcessLogger) {}
 
-  run(command: readonly string[], options: ProcessOptions) {
+  run(command: ReadonlyArray<string>, options: ProcessOptions) {
     const [executable, ...args] = requireCommand(command);
 
     this.logger?.(command);
@@ -56,7 +56,9 @@ export class NodeProcessRunner implements ProcessRunner {
   }
 }
 
-function requireCommand(command: readonly string[]): [string, ...string[]] {
+function requireCommand(
+  command: ReadonlyArray<string>,
+): [string, ...Array<string>] {
   const [executable, ...args] = command;
 
   if (!executable) {
@@ -86,7 +88,7 @@ function normalizeResult(result: SpawnSyncReturns<string>): ProcessResult {
   };
 }
 
-export function formatCommand(command: readonly string[]): string {
+export function formatCommand(command: ReadonlyArray<string>): string {
   return command.map(formatArgument).join(" ");
 }
 

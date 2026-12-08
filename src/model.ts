@@ -3,7 +3,7 @@ export type Commit = {
   tree: string;
   parent: string;
   message: string;
-  headers: readonly string[];
+  headers: ReadonlyArray<string>;
   changeId: string | undefined;
 };
 
@@ -35,7 +35,7 @@ export type StoredStack = {
   base: string;
   branch?: string;
   stackNumber?: number;
-  changes: StoredChange[];
+  changes: Array<StoredChange>;
 };
 
 export type StoredStackEntry = {
@@ -45,5 +45,5 @@ export type StoredStackEntry = {
 
 export type RepositoryState = {
   schemaVersion: 1;
-  stacks: StoredStack[];
+  stacks: Array<StoredStack>;
 };

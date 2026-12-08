@@ -28,7 +28,6 @@ export default defineConfig({
     "quality/no-array-filter-map": "off",
     "quality/no-known-value-widening": "off",
     "react-hooks/rules-of-hooks": "off",
-    "typescript/array-type": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-assignment": "off",
     "typescript/no-unsafe-type-assertion": "off",

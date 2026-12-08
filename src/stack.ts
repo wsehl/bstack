@@ -18,7 +18,7 @@ type ExistingStackTransition =
   | { kind: "retarget" }
   | { kind: "skip" }
   | { kind: "partial"; previousOffset: number }
-  | { kind: "append"; stackNumber: number; branches: string[] };
+  | { kind: "append"; stackNumber: number; branches: Array<string> };
 
 type StackTransitionDecision = { kind: "full" } | ExistingStackTransition;
 
@@ -40,19 +40,19 @@ export type StackTransitionOptions = {
 type TransitionContext = {
   previous: StoredStack;
   options: StackTransitionOptions;
-  previousIds: string[];
-  currentIds: string[];
+  previousIds: Array<string>;
+  currentIds: Array<string>;
   previousIdSet: ReadonlySet<string>;
   removed: StoredStack["changes"];
-  added: readonly StackChange[];
+  added: ReadonlyArray<StackChange>;
   baseChanged: boolean;
 };
 
 export class Stack {
   private constructor(
-    readonly changes: readonly StackChange[],
+    readonly changes: ReadonlyArray<StackChange>,
     readonly rewritten = false,
-    readonly commitRewrites: readonly CommitRewrite[] = [],
+    readonly commitRewrites: ReadonlyArray<CommitRewrite> = [],
   ) {
     if (changes.length === 0) {
       throw new Error("A stack must contain at least one change");
@@ -77,11 +77,11 @@ export class Stack {
     }
   }
 
-  static fromChanges(changes: readonly StackChange[]) {
+  static fromChanges(changes: ReadonlyArray<StackChange>) {
     return new Stack(changes);
   }
 
-  static fromCommits(commits: readonly Commit[], userLogin: string) {
+  static fromCommits(commits: ReadonlyArray<Commit>, userLogin: string) {
     const ids = commits.map((commit) => commit.changeId ?? generateChangeId());
 
     const rewritten = commits.some((commit) => commit.changeId === undefined);
@@ -111,7 +111,7 @@ export class Stack {
     return new Stack(changes, rewritten, rewrites);
   }
 
-  withRewrittenOids(rewrittenOids: readonly string[]) {
+  withRewrittenOids(rewrittenOids: ReadonlyArray<string>) {
     if (rewrittenOids.length !== this.changes.length) {
       throw new Error(
         `Git rewrote ${rewrittenOids.length} commits for a stack with ${this.changes.length} changes`,
@@ -379,8 +379,8 @@ export class Stack {
 }
 
 function isPrefix(
-  prefix: readonly string[],
-  values: readonly string[],
+  prefix: ReadonlyArray<string>,
+  values: ReadonlyArray<string>,
 ): boolean {
   return prefix.every((id, index) => values[index] === id);
 }

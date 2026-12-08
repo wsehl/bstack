@@ -23,7 +23,7 @@ describe("stack sync integration", () => {
     temporaryDirectory,
   }) => {
     const fixture = createRepository(temporaryDirectory);
-    const commands: string[][] = [];
+    const commands: Array<Array<string>> = [];
 
     const repository = new GitCliRepository(
       fixture.worktree,
@@ -66,7 +66,7 @@ describe("stack sync integration", () => {
     temporaryDirectory,
   }) => {
     const fixture = createRepository(temporaryDirectory);
-    const commands: string[][] = [];
+    const commands: Array<Array<string>> = [];
 
     const repository = new GitCliRepository(
       fixture.worktree,
@@ -651,7 +651,7 @@ describe("stack sync integration", () => {
 });
 
 class RecordingReporter implements Reporter {
-  readonly messages: string[] = [];
+  readonly messages: Array<string> = [];
 
   progress(message: string) {
     this.messages.push(message);
@@ -660,13 +660,13 @@ class RecordingReporter implements Reporter {
 
 class FakeGitHub implements GitHubPlatform {
   readonly prs = new Map<string, PullRequest>();
-  readonly linkCalls: number[][] = [];
+  readonly linkCalls: Array<Array<number>> = [];
   readonly createCalls: Array<{
     subject: string;
     base: string;
     draft: boolean;
   }> = [];
-  readonly unstackCalls: number[] = [];
+  readonly unstackCalls: Array<number> = [];
   readonly baseEditCalls: Array<{ pullRequest: number; base: string }> = [];
   readonly titleEditCalls: Array<{ pullRequest: number; title: string }> = [];
   // Descriptions as GitHub holds them, written on create or by hand.
@@ -706,7 +706,7 @@ class FakeGitHub implements GitHubPlatform {
   }
 
   linkStack(
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     _base: string,
     _remote: string,
     _draft: boolean,
@@ -716,7 +716,7 @@ class FakeGitHub implements GitHubPlatform {
 
   appendToStack(
     _stackNumber: number,
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     remote: string,
     draft: boolean,
   ) {
@@ -839,7 +839,7 @@ function createRepository(root: string) {
   return { worktree, remote };
 }
 
-function git(cwd: string, ...args: string[]) {
+function git(cwd: string, ...args: Array<string>) {
   const result = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
@@ -852,7 +852,7 @@ function git(cwd: string, ...args: string[]) {
   return { stdout: result.stdout, exitCode: result.status };
 }
 
-function gitAllowFailure(cwd: string, ...args: string[]) {
+function gitAllowFailure(cwd: string, ...args: Array<string>) {
   const result = spawnSync("git", args, {
     cwd,
     encoding: "utf8",

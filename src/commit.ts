@@ -121,7 +121,7 @@ export function rewriteCommit(
   parent: string,
   message: string,
 ): string {
-  const rewrittenHeaders: string[] = [];
+  const rewrittenHeaders: Array<string> = [];
   let replacedParent = false;
 
   for (const header of commit.headers) {

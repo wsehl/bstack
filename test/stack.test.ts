@@ -188,7 +188,7 @@ describe("stack transition analysis", () => {
   });
 });
 
-function changes(...ids: string[]): StackChange[] {
+function changes(...ids: Array<string>): Array<StackChange> {
   return ids.map((id) => ({
     id,
     oid: `oid-${id}`,
@@ -198,14 +198,14 @@ function changes(...ids: string[]): StackChange[] {
   }));
 }
 
-function stack(...ids: string[]): StoredStack {
+function stack(...ids: Array<string>): StoredStack {
   return {
     ...stackWithoutNumber(...ids),
     stackNumber: 7,
   };
 }
 
-function stackWithoutNumber(...ids: string[]): StoredStack {
+function stackWithoutNumber(...ids: Array<string>): StoredStack {
   return {
     remote: "origin",
     base: "main",

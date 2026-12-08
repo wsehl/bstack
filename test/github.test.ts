@@ -83,9 +83,9 @@ const pullRequest: PullRequest = {
 };
 
 class RecordingRunner implements ProcessRunner {
-  readonly commands: string[][] = [];
+  readonly commands: Array<Array<string>> = [];
 
-  run(command: readonly string[], _options: ProcessOptions) {
+  run(command: ReadonlyArray<string>, _options: ProcessOptions) {
     this.commands.push([...command]);
     const isCreate = command.includes("repos/{owner}/{repo}/pulls");
     const isCurrentUser = command[1] === "api" && command[2] === "user";

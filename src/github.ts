@@ -33,14 +33,14 @@ export interface GitHubPlatform {
     draft: boolean,
   ): PullRequest;
   linkStack(
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     base: string,
     remote: string,
     draft: boolean,
   ): void;
   appendToStack(
     stackNumber: number,
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     remote: string,
     draft: boolean,
   ): void;
@@ -59,7 +59,7 @@ export class GitHubCliPlatform implements GitHubPlatform {
     private readonly runner: ProcessRunner,
   ) {}
 
-  private gh(args: readonly string[]) {
+  private gh(args: ReadonlyArray<string>) {
     return this.runner.run(["gh", ...args], { cwd: this.cwd });
   }
 
@@ -154,7 +154,7 @@ export class GitHubCliPlatform implements GitHubPlatform {
   }
 
   linkStack(
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     base: string,
     remote: string,
     draft: boolean,
@@ -172,7 +172,7 @@ export class GitHubCliPlatform implements GitHubPlatform {
 
   appendToStack(
     stackNumber: number,
-    pullRequests: readonly number[],
+    pullRequests: ReadonlyArray<number>,
     remote: string,
     draft: boolean,
   ) {

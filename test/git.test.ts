@@ -37,7 +37,7 @@ describe("git repository", () => {
   });
 });
 
-function git(cwd: string, ...args: string[]) {
+function git(cwd: string, ...args: Array<string>) {
   const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 
   if (result.status !== 0) {

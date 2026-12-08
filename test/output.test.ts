@@ -34,7 +34,7 @@ describe("sync output", () => {
 
     const changes = [created, updated, unchanged];
 
-    const outcomes: SyncOutcome[] = [
+    const outcomes: Array<SyncOutcome> = [
       currentOutcome("created", created, 11),
       currentOutcome("updated", updated, 12),
       currentOutcome("unchanged", unchanged, 13),
@@ -97,7 +97,10 @@ describe("sync output", () => {
   });
 });
 
-function result(changes: StackChange[], outcomes: SyncOutcome[]): SyncResult {
+function result(
+  changes: Array<StackChange>,
+  outcomes: Array<SyncOutcome>,
+): SyncResult {
   return {
     dryRun: false,
     base: "main",

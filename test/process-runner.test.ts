@@ -8,7 +8,7 @@ import {
 
 describe("command logging", () => {
   test("reports each command before execution", () => {
-    const commands: string[][] = [];
+    const commands: Array<Array<string>> = [];
 
     const runner = new NodeProcessRunner((command) => {
       commands.push([...command]);
