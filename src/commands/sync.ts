@@ -9,7 +9,8 @@ import type {
   StoredStack,
 } from "../model";
 import type { Reporter } from "../reporter";
-import { Stack, type StackTransition } from "../stack";
+import { Stack } from "../stack";
+import type { StackTransition } from "../stack";
 import type { StateStore } from "../state";
 
 export type SyncOptions = {

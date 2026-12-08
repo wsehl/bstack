@@ -22,7 +22,6 @@ export default defineConfig({
     ],
 
     // Temporarily off while adopting the preset; enabled one rule per commit.
-    "import/consistent-type-specifier-style": "off",
     "import/no-namespace": "off",
     "no-console": "off",
     "quality/no-array-filter-map": "off",

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import type { PullRequest, StackChange, StoredStack } from "../src/model";
-import { Stack, type StackTransitionLookups } from "../src/stack";
+import { Stack } from "../src/stack";
+import type { StackTransitionLookups } from "../src/stack";
 
 describe("stack transition analysis", () => {
   test("rejects an empty stack", () => {

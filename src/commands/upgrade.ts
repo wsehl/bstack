@@ -1,7 +1,8 @@
 import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 
-import { formatCommand, type ProcessRunner } from "../process-runner";
+import { formatCommand } from "../process-runner";
+import type { ProcessRunner } from "../process-runner";
 import type { Reporter } from "../reporter";
 
 export type PackageManager = "npm" | "pnpm" | "bun" | "yarn";

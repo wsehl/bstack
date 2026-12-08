@@ -5,12 +5,10 @@ import { join } from "node:path";
 import { describe, expect } from "vitest";
 
 import { CheckoutCommand } from "../src/commands/checkout";
-import {
-  SyncCommand,
-  type SyncOptions,
-  type SyncResult,
-} from "../src/commands/sync";
-import { GitCliRepository, type GitRepository } from "../src/git";
+import { SyncCommand } from "../src/commands/sync";
+import type { SyncOptions, SyncResult } from "../src/commands/sync";
+import { GitCliRepository } from "../src/git";
+import type { GitRepository } from "../src/git";
 import type { GitHubPlatform } from "../src/github";
 import type { PullRequest, StackChange } from "../src/model";
 import { NodeProcessRunner } from "../src/process-runner";

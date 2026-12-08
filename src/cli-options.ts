@@ -1,4 +1,5 @@
-import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { parseArgs } from "node:util";
+import type { ParseArgsOptionsConfig } from "node:util";
 
 import type { CheckoutOptions } from "./commands/checkout";
 import type { SyncOptions } from "./commands/sync";

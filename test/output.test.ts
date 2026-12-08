@@ -1,10 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  formatSyncResult,
-  type SyncOutcome,
-  type SyncResult,
-} from "../src/commands/sync";
+import { formatSyncResult } from "../src/commands/sync";
+import type { SyncOutcome, SyncResult } from "../src/commands/sync";
 import type { PullRequest, StackChange } from "../src/model";
 
 describe("sync output", () => {
