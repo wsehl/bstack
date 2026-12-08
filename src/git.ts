@@ -250,7 +250,7 @@ export class GitCliRepository implements GitRepository {
 
   private remoteBranchOids(remote: string, branches: ReadonlyArray<string>) {
     if (branches.length === 0) {
-      return new Map();
+      return new Map<string, string>();
     }
 
     const result = this.git([
