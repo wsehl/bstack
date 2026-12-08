@@ -82,21 +82,23 @@ export class Stack {
   }
 
   static fromCommits(commits: ReadonlyArray<Commit>, userLogin: string) {
-    const ids = commits.map((commit) => commit.changeId ?? generateChangeId());
+    const identified = commits.map((commit) => ({
+      commit,
+      id: commit.changeId ?? generateChangeId(),
+    }));
 
     const rewritten = commits.some((commit) => commit.changeId === undefined);
 
     const rewrites = rewritten
-      ? commits.map((commit, index) => ({
+      ? identified.map(({ commit, id }) => ({
           commit,
           message: commit.changeId
             ? commit.message
-            : addChangeId(commit.message, ids[index]!),
+            : addChangeId(commit.message, id),
         }))
       : [];
 
-    const changes = commits.map((commit, index) => {
-      const id = ids[index]!;
+    const changes = identified.map(({ commit, id }) => {
       const { subject, body } = splitCommitMessage(commit.message);
 
       return {
@@ -120,7 +122,7 @@ export class Stack {
 
     const changes = this.changes.map((change, index) => ({
       ...change,
-      oid: rewrittenOids[index]!,
+      oid: rewrittenOids[index] ?? change.oid,
     }));
 
     return new Stack(changes, true);
@@ -258,9 +260,13 @@ export class Stack {
   private partialTransition(
     context: TransitionContext,
   ): ExistingStackTransition | undefined {
-    const firstCurrentIndex = context.previousIds.indexOf(
-      context.currentIds[0]!,
-    );
+    const [firstCurrentId] = context.currentIds;
+
+    if (firstCurrentId === undefined) {
+      return undefined;
+    }
+
+    const firstCurrentIndex = context.previousIds.indexOf(firstCurrentId);
 
     if (!canPreserveHigherChanges(context, firstCurrentIndex)) {
       return undefined;
@@ -349,13 +355,7 @@ export class Stack {
   }
 
   private stackNumber(context: TransitionContext): number | undefined {
-    if (context.previous.stackNumber !== undefined) {
-      return context.previous.stackNumber;
-    }
-
-    return context.options.lookups.stackNumberForPullRequest(
-      context.previous.changes[0]!.pullRequest,
-    );
+    return previousStackNumber(context.previous, context.options.lookups);
   }
 
   private transitionForChangedBase(
@@ -366,16 +366,27 @@ export class Stack {
       return { kind: "retarget" };
     }
 
-    const stackNumber =
-      previous.stackNumber ??
-      options.lookups.stackNumberForPullRequest(
-        previous.changes[0]!.pullRequest,
-      );
+    const stackNumber = previousStackNumber(previous, options.lookups);
 
     return stackNumber === undefined
       ? { kind: "full" }
       : { kind: "rebuild", stackNumber, action: "change-base" };
   }
+}
+
+function previousStackNumber(
+  previous: StoredStack,
+  lookups: StackTransitionLookups,
+): number | undefined {
+  if (previous.stackNumber !== undefined) {
+    return previous.stackNumber;
+  }
+
+  const [firstChange] = previous.changes;
+
+  return firstChange === undefined
+    ? undefined
+    : lookups.stackNumberForPullRequest(firstChange.pullRequest);
 }
 
 function isPrefix(

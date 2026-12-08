@@ -705,15 +705,17 @@ function assertNoMergedChanges(
   existing: ReadonlyArray<ExistingPullRequest>,
   remoteBase: string,
 ) {
-  const merged = existing.filter(({ current }) => current?.state === "MERGED");
+  const merged = existing.flatMap(({ change, current }) =>
+    current?.state === "MERGED"
+      ? [`#${current.number} (${change.subject})`]
+      : [],
+  );
 
   if (merged.length === 0) {
     return;
   }
 
-  const pullRequests = merged
-    .map(({ change, current }) => `#${current!.number} (${change.subject})`)
-    .join(", ");
+  const pullRequests = merged.join(", ");
 
   throw new Error(
     `${merged.length === 1 ? "Pull request" : "Pull requests"} ${pullRequests} ${merged.length === 1 ? "is" : "are"} already merged but still in the local stack. Rebase onto ${remoteBase} and run bstack again`,
@@ -920,7 +922,7 @@ function previousBaseFor(
     return previous.base;
   }
 
-  return previous.changes[previousIndex - 1]!.remoteBranch;
+  return previous.changes[previousIndex - 1]?.remoteBranch;
 }
 
 function reportPushResult(reporter: Reporter, result: PushResult) {

@@ -88,9 +88,10 @@ export class GitCliRepository implements GitRepository {
     }
 
     const remotes = this.remotes();
+    const [onlyRemote] = remotes;
 
-    if (remotes.length === 1) {
-      return remotes[0]!;
+    if (remotes.length === 1 && onlyRemote !== undefined) {
+      return onlyRemote;
     }
 
     if (remotes.includes("origin")) {
@@ -152,11 +153,14 @@ export class GitCliRepository implements GitRepository {
   }
 
   rewriteCommits(rewrites: ReadonlyArray<CommitRewrite>) {
-    if (rewrites.length === 0) {
+    const first = rewrites[0];
+    const last = rewrites.at(-1);
+
+    if (first === undefined || last === undefined) {
       return [];
     }
 
-    let parent = rewrites[0]!.commit.parent;
+    let parent = first.commit.parent;
     const rewrittenOids: Array<string> = [];
 
     for (const rewrite of rewrites) {
@@ -170,10 +174,8 @@ export class GitCliRepository implements GitRepository {
       parent = oid;
     }
 
-    const oldHead = rewrites.at(-1)!.commit.oid;
-    const newHead = rewrittenOids.at(-1)!;
-
-    this.git(["update-ref", "HEAD", newHead, oldHead]);
+    // After the loop, parent is the last rewritten commit.
+    this.git(["update-ref", "HEAD", parent, last.commit.oid]);
 
     return rewrittenOids;
   }
@@ -265,9 +267,9 @@ export class GitCliRepository implements GitRepository {
         .split("\n")
         .filter(Boolean)
         .map((line) => {
-          const [oid, ref] = line.split(/\s+/, 2);
+          const [oid = "", ref = ""] = line.split(/\s+/, 2);
 
-          return [ref!.replace("refs/heads/", ""), oid!] as const;
+          return [ref.replace("refs/heads/", ""), oid] as const;
         }),
     );
   }

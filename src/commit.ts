@@ -48,14 +48,17 @@ export function addChangeId(message: string, changeId: string): string {
 function endsWithTrailerBlock(message: string): boolean {
   const paragraphs = message.split(/\n[ \t]*\n/);
 
-  if (paragraphs.length < 2) {
+  const lastParagraph = paragraphs.at(-1);
+
+  if (paragraphs.length < 2 || lastParagraph === undefined) {
     return false;
   }
 
-  const lines = paragraphs.at(-1)!.split("\n");
+  const lines = lastParagraph.split("\n");
+  const [firstLine = ""] = lines;
 
   return (
-    trailerLinePattern.test(lines[0]!) &&
+    trailerLinePattern.test(firstLine) &&
     lines.every(
       (line) =>
         trailerLinePattern.test(line) || trailerContinuationPattern.test(line),
@@ -77,8 +80,9 @@ export function parseRawCommit(oid: string, raw: string): Commit {
   const headers = raw.slice(0, boundary).split("\n");
   const treeLine = headers.find((line) => line.startsWith("tree "));
   const parents = headers.filter((line) => line.startsWith("parent "));
+  const [parentLine] = parents;
 
-  if (!treeLine || parents.length !== 1) {
+  if (!treeLine || parents.length !== 1 || parentLine === undefined) {
     throw new Error(
       `Commit ${oid} must have exactly one parent; merge and root commits are not supported`,
     );
@@ -109,7 +113,7 @@ export function parseRawCommit(oid: string, raw: string): Commit {
   return {
     oid,
     tree: treeLine.slice("tree ".length),
-    parent: parents[0]!.slice("parent ".length),
+    parent: parentLine.slice("parent ".length),
     message,
     headers,
     changeId: readChangeId(message),

@@ -25,9 +25,6 @@ export default defineConfig({
 
     // No React here; the rule misreads Vitest fixtures' `use` callback as a hook.
     "react-hooks/rules-of-hooks": "off",
-
-    // Temporarily off while adopting the preset; enabled one rule per commit.
-    "typescript/no-non-null-assertion": "off",
   },
   overrides: [
     {
