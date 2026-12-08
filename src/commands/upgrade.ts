@@ -127,7 +127,7 @@ export class UpgradeCommand {
           "-c",
           // Fetch before piping so a failed download fails the upgrade instead
           // of feeding an empty script to sh.
-          'installer=$(curl -fsSL "$0") && printf "%s\\n" "$installer" | sh',
+          String.raw`installer=$(curl -fsSL "$0") && printf "%s\n" "$installer" | sh`,
           installScriptUrl,
         ],
         label: `curl -fsSL ${installScriptUrl} | sh`,
